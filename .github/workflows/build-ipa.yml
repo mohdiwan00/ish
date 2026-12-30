@@ -1,0 +1,40 @@
+name: Bina iSH Custom IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Muat Turun Kod Sumber
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Pasang Perkakasan Binaan
+        run: |
+          brew install python meson ninja llvm lld libarchive pkgconf
+
+      - name: Bina Arkib Aplikasi
+        run: |
+          xcodebuild -project iSH.xcodeproj \
+            -scheme iSH \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Bungkus Menjadi IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/iSH.app Payload/
+          zip -r iSH-Custom.ipa Payload
+
+      - name: Muat Naik Hasil IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: iSH-Custom-IPA
+          path: iSH-Custom.ipa
